@@ -1,0 +1,4 @@
+# Assistant AIAC — dépendances Python (mises à jour à chaque étape)
+# Le LLM tourne dans Ollama (hors Python) : http://localhost:11434, modèle qwen3:1.7b.
+#
+# Étape 3 (main.py v1, test du LLM) : bibliothèque standard uniquement (urllib, argparse, json).
