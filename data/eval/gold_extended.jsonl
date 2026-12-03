@@ -14,7 +14,7 @@
 {"question": "Quand l'argent des bourses est-il versé ?", "answer_note": "bourses", "must_contain": "décembre", "kind": "paraphrase"}
 {"question": "Quelle moyenne faut-il pour obtenir la bourse de mérite ?", "answer_note": "bourses", "must_contain": "15/20", "kind": "paraphrase"}
 {"question": "Jusqu'à quelle date puis-je m'inscrire ?", "answer_note": "inscription", "must_contain": "15 septembre", "kind": "paraphrase"}
-{"question": "À quelle heure part le bus le matin ?", "answer_note": "transport", "must_contain": "7:15", "kind": "paraphrase"}
+{"question": "À quelle heure part le bus le matin ?", "answer_note": null, "kind": "stale"}
 {"question": "Peut-on changer une note après le jury ?", "answer_note": "deliberations", "must_contain": "erreur matérielle", "kind": "paraphrase"}
 {"question": "Faut-il porter des lunettes au laboratoire ?", "answer_note": "laboratoires", "must_contain": "lunettes", "kind": "paraphrase"}
 {"question": "Quand peut-on rejoindre un club ?", "answer_note": "clubs", "must_contain": "journée d'intégration", "kind": "paraphrase"}
