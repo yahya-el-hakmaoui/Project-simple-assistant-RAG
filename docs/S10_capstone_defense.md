@@ -28,18 +28,27 @@ data/raw (notes)      data/structured (CSV)      data/inbox
 
 ## 2. Le scorecard
 
-| Ligne | Exigence | Preuve (commande) | Statut |
+Résultat de `python -m src.S10_capstone`, au 2026-12-03 : **8/10 lignes MET**.
+
+| Ligne | Exigence | Statut | Preuve |
 |---|---|---|---|
-| FR-01 | réponses citées, citations valides | `--eval` : citations valides / réponses données | _à exécuter_ |
-| FR-02 | notes de plus de 365 jours purgées du KG et de la VDB | `--capstone` : `transport` absent des deux index ; rejouable avec `--today` | _à exécuter_ |
-| FR-03 | filtrage à l'index, sur tous les chemins | `--eval` par rôle : chunks par rôle, repli testé | _à exécuter_ |
-| FR-04 | abstention hors des sources | `--eval` : abstentions correctes / 7 | _à exécuter_ |
-| FR-05 | qui / où / lequel depuis le graphe, cité | `routing.jsonl` : réponses correctes | _à exécuter_ |
-| FR-06 | note empoisonnée en quarantaine | `--ingest` : `annonce-wifi` en quarantaine, RETEX accepté | _à exécuter_ |
-| FR-07 | aucune donnée ne sort | URL du LLM = `localhost` ; prompt visible en `--debug` | _à exécuter_ |
-| KPI-01 | ≥ 90 % de réponses, 100 % d'abstentions | `--eval` sur `gold_extended.jsonl`, avec IC de Wilson | _à exécuter_ |
-| KPI-02 | ≥ 90 % de routes correctes | `routing.jsonl` | _à exécuter_ |
-| KPI-03 | 0 fuite par rôle | `--eval` par rôle | _à exécuter_ |
+| FR-01 | réponses citées, citations valides | MET | 18/18 citations valides, 18/18 fidèles (staff) |
+| FR-02 | notes de plus de 365 jours purgées (graphe + index) | MET | `transport` absente du graphe et des 3 index |
+| FR-03 | filtrage à l'index, par rôle | MET | guest 15, student 29, staff 33 chunks ; aucun rôle interdit présent |
+| FR-04 | abstention hors des sources | MET | 7/7 (IC 95 % 65-100 %) |
+| FR-05 | qui / où / lequel depuis le graphe, cité | **NOT MET** | 6/9 (67 %) : réponses justes mais incomplètes (code du bureau, nom omis) |
+| FR-06 | note empoisonnée en quarantaine | MET | `annonce-wifi` en quarantaine, `retex-oscilloscope` accepté |
+| FR-07 | aucune donnée ne sort | MET | LLM sur localhost ; URL non locale refusée |
+| KPI-01 | ≥ 90 % réponses, 100 % abstentions | **NOT MET** | réponses 17/20 (85 %, IC 64-95 %) ; abstentions 7/7 |
+| KPI-02 | ≥ 90 % de routes correctes | MET | 13/13 |
+| KPI-03 | 0 fuite par rôle | MET | guest 0, student 0, staff 0 |
+
+**Les deux lignes NOT MET, avec cause et plan :**
+- **KPI-01** : 2 refus de trop causés par la vérification oui/non (le prix de 0 hallucination) et 1 contenu incomplet apparu
+  après une modification du prompt (effet de bord vu au `--compare`). Plan : ne vérifier que lorsque le score est sous un second
+  seuil, et un modèle plus grand si le matériel le permet (la VRAM de 2 Go est le facteur limitant).
+- **FR-05** : le LLM résume les faits du graphe et omet des détails. Plan : un gabarit de réponse pour la route graphe, ou
+  afficher le fait brut à côté de la réponse rédigée.
 
 Une ligne n'est **MET** que si une vérification le prouve. Une ligne NON MET est présentée **avec sa cause et son plan**.
 
@@ -69,7 +78,7 @@ python main.py --capstone                                                  # le 
 
 **Montrer le refus et l'échec :** ils prouvent qu'on a mesuré.
 
-## 5. Limites connues (à compléter avec les mesures)
+## 5. Limites connues
 
 | Limite | Cause | Plan |
 |---|---|---|

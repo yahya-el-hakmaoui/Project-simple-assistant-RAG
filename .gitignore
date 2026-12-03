@@ -91,3 +91,5 @@ desktop.ini
 
 # --- Autres ---
 ressources/
+# --- Données générées par --ingest (graphe, index Chroma, rapports) ---
+storage/

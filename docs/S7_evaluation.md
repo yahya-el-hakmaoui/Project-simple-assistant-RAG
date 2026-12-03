@@ -83,14 +83,27 @@ On fixe la `seed`, on note la version du modèle dans le rapport, et on juge le 
 - Pour comparer deux versions sur les mêmes questions : le **test exact de McNemar** sur les questions où elles divergent.
 - La réponse honnête : agrandir le gold set avec des questions écrites **après** les correctifs.
 
-## 8. Résultats (à remplir après exécution)
+## 8. Résultats (2026-12-03, `qwen3:1.7b`, FLOOR 0.25)
+
+Chaîne S6 seule (`python -m src.S7_evaluation`), puis l'assistant complet par rôle (capstone) :
 
 | Version | Réponses | Abstentions | Rappel@3 | Citations | Fidélité | Hallucinations | KPI-01 |
 |---|---|---|---|---|---|---|---|
-| base | _/20 [IC]_ | _/7_ | _/20_ | | | | |
-| + réécriture | | | | | | | |
+| base (S6, sans vérification) | 20/20 [84-100 %] | 6/7 | 20/20 | 21/21 | 20/21 | 2 | FAIL |
+| + vérification oui/non (S6) | 18/20 [70-97 %] | **7/7** | 20/20 | 18/18 | 18/18 | **0** | PASS |
+| assistant complet, rôle staff (capstone) | 17/20 [64-95 %] | 7/7 | 20/20 | 18/18 | 18/18 | 1 | **FAIL** |
+| rôle student | 15/17 [66-97 %] | 10/10 | 17/17 | 16/16 | 16/16 | 1 | FAIL |
+| rôle guest | 10/10 [72-100 %] | 17/17 | 10/10 | 10/10 | 10/10 | 0 | PASS |
 
-**Échecs et causes :** _à remplir à partir de la colonne « cause »_.
+**Échecs et causes (rôle staff) :**
+- « Peut-on changer une note après le jury ? » : `false refusal`. Le vérificateur répond NON alors que le score est de 1.0 (effet de bord de la vérification).
+- « Puis-je rester sur le campus le soir après la fermeture ? » : `false refusal`, même cause.
+- « Que se passe-t-il si je rate trop de TD ? » : `wrong content`. La réponse ne cite plus « 3 absences ». Elle passait avant les
+  modifications du prompt faites pour S8 (« recopie les noms et les codes »). C'est un **effet de bord d'un changement de prompt**,
+  exactement ce que le test de régression sert à montrer.
+
+Lecture honnête : avec 20 questions, une question vaut 5 points ; l'intervalle 64-95 % contient le seuil de 90 %.
+La variation 18/20 → 17/20 entre deux versions du prompt n'est pas significative (McNemar).
 
 ## 9. Exercices du TP, sur notre corpus
 

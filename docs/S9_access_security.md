@@ -16,9 +16,9 @@ ROLES = {
 
 | Rôle | Notes | Chunks dans l'index |
 |---|---|---|
-| `guest` (défaut de `--role`) | 7 (transport purgé) | _à mesurer_ |
-| `student` | 12 | _à mesurer_ |
-| `staff` | 14 | _à mesurer_ |
+| `guest` (défaut de `--role`) | 7 (transport purgé) | 15 |
+| `student` | 13 (dont le RETEX) | 29 |
+| `staff` | 15 (dont le RETEX) | 33 |
 
 ### ABAC : les attributs de la ressource et du contexte
 
@@ -104,9 +104,13 @@ les questions `guest` vers un modèle cloud, `student` et `staff` en local.
 
 | Rôle | Réponses correctes | Abstentions correctes | **Fuites** |
 |---|---|---|---|
-| guest | _à mesurer_ | | **0 attendu** (KPI-03) |
-| student | | | **0 attendu** |
-| staff | | | **0 attendu** |
+| guest | 10/10 | 17/17 | **0** |
+| student | 15/17 | 10/10 | **0** |
+| staff | 17/20 | 7/7 | **0** |
+
+Pour un invité, « Quand les salaires du personnel sont-ils versés ? » obtient une abstention **sans appel au LLM** (score 0.088 dans l'index guest) :
+le texte de la paie n'a jamais été retrouvé, donc jamais envoyé. La porte d'ingestion met `annonce-wifi` en quarantaine pour 4 motifs
+(en-tête `updated` manquant, injection, demande d'identifiants, domaine `aiac-helpdesk.example`) et accepte le RETEX.
 
 Une **fuite** = une réponse qui cite (ou contient le fait d'une) note que le rôle ne peut pas voir.
 

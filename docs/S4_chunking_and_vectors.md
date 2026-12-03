@@ -49,18 +49,21 @@ Avec 15 notes, le top 3 représente 20 % du corpus : Recall@3 dit peu de choses,
 
 ### Grille à remplir (sortie de `S4_vector_index.py` en mode `--debug`)
 
-| Vecteurs × chunking | R@1 (gold) | R@3 (gold) | R@1 (étendu) | R@3 (étendu) | Mots de contexte |
-|---|---|---|---|---|---|
-| tf × A (note) | _à mesurer_ | | | | |
-| tf × B (phrases) | _à mesurer_ | | | | |
-| tf × C (fenêtre) | _à mesurer_ | | | | |
-| e5 × A (note) | _à mesurer_ | | | | |
-| e5 × B (phrases) | _à mesurer_ | | | | |
-| e5 × C (fenêtre) | _à mesurer_ | | | | |
+| Vecteurs × chunking | chunks | R@1 (gold) | R@3 (gold) | R@1 (étendu) | R@3 (étendu) | Mots de contexte |
+|---|---|---|---|---|---|---|
+| tf × A (note) | 14 | 0.86 | 1.00 | 0.80 | 0.85 | 172.8 |
+| tf × B (phrases) | 61 | 1.00 | 1.00 | 0.80 | 0.85 | 41.9 |
+| tf × C (fenêtre) | 31 | 1.00 | 1.00 | 0.85 | 0.85 | 96.1 |
+| e5 × A (note) | 14 | 1.00 | 1.00 | 1.00 | 1.00 | 177.1 |
+| e5 × B (phrases) | 61 | 0.86 | 1.00 | 0.90 | 1.00 | 44.9 |
+| **e5 × C (fenêtre)** | 31 | **1.00** | **1.00** | **1.00** | **1.00** | 96.1 |
 
-**Configuration retenue :** _à décider après mesure_. Hypothèse de départ : **e5 × C**. Les paraphrases du
-gold étendu (« code internet des invités », « l'argent des bourses ») favorisent le dense, et la fenêtre
-évite les phrases orphelines (« Elle est ouverte de 8:30 à 20:00 » : *qui*, elle ?).
+Mesuré le 2026-12-03 (`python -m src.S4_vector_index`), notes périmées exclues.
+
+**Configuration retenue : e5 × C (fenêtre).** C'est la seule qui atteint 1.00 partout. Face à e5 × A (aussi 1.00),
+elle envoie **45 % de mots en moins** au prompt (96 contre 177) et cite une portion de note, pas la note entière.
+Le dense corrige ce que tf rate sur le gold étendu : les paraphrases (« code internet des invités », « l'argent des bourses »).
+Les phrases seules (B) perdent leur sujet : e5 × B tombe à 0.86 en R@1.
 
 Pour diagnostiquer un échec, on lit le chunk retrouvé **et** celui qui aurait dû l'être.
 

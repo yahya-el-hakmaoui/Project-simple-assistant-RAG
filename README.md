@@ -44,7 +44,7 @@ ollama serve            # écoute sur http://localhost:11434 (souvent déjà lan
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+uv pip install -r requirements.txt     # ou : pip install -r requirements.txt
 ```
 
 Au premier lancement, les modèles d'embedding et de reranking (Hugging Face) sont téléchargés une fois,
@@ -159,13 +159,25 @@ Le détail et les preuves sont dans [S2](docs/S2_knowledge_map_and_spec.md) et [
 
 ## Résultats
 
-_À remplir avec la sortie de `python main.py --capstone` une fois le code terminé._
+Mesurés le 2026-12-03 avec `qwen3:1.7b`, sur un CPU (le modèle n'est qu'à 4 % sur le GPU, faute de VRAM). Détails dans `docs/`.
 
-| Commande | Résultat |
+| Mesure | Résultat |
 |---|---|
-| `--ingest` | _nœuds / arêtes, purgées, quarantaine_ (attendu : 84 nœuds, 104 arêtes, 1 purgée, 1 en quarantaine) |
-| `--eval` | _réponses / 20, abstentions / 7, avec IC de Wilson_ |
-| `--capstone` | _lignes MET / 10_ |
+| Ingestion | 85 nœuds, 105 arêtes ; 1 note purgée (`transport`) ; 1 note en quarantaine (`annonce-wifi`) ; RETEX accepté |
+| Recherche (e5 × fenêtre) | Recall@1 = 1.00 sur les deux gold sets |
+| Gold étendu, rôle staff | réponses 17/20 (85 %, IC 64-95 %) ; abstentions 7/7 ; 0 fuite |
+| Routage | 13/13 routes ; 10/13 réponses complètes |
+| Scorecard (`python -m src.S10_capstone`) | **8/10 lignes MET** (FR-05 et KPI-01 NOT MET, causes dans `docs/S10`) |
+| Tests | `pytest` : 63 tests, dont 6 avec le LLM |
+
+## Tests
+
+```bash
+pytest                  # tous les tests ; ceux marqués llm sont sautés si Ollama ne répond pas
+pytest -m "not llm"     # sans le LLM
+```
+
+Chaque module se lance aussi seul, comme les labs du cours : `python -m src.S3_ingestion_kg`, `python -m src.S4_vector_index`, …
 
 ## Choix techniques
 

@@ -1,4 +1,21 @@
-# Assistant AIAC — dépendances Python (mises à jour à chaque étape)
+# Assistant AIAC — dépendances Python (Python 3.12).
 # Le LLM tourne dans Ollama (hors Python) : http://localhost:11434, modèle qwen3:1.7b.
 #
-# Étape 3 (main.py v1, test du LLM) : bibliothèque standard uniquement (urllib, argparse, json).
+# Installation (venv géré par uv) :
+#   uv pip install -r requirements.txt
+# torch en version CPU : la VRAM est déjà occupée, et la version CUDA pèse plusieurs Go.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# S3 — graphe de connaissances
+networkx>=3.7
+
+# S4 — embeddings (intfloat/multilingual-e5-small) et base vectorielle
+torch>=2.15
+sentence-transformers>=6.3
+chromadb>=1.5
+
+# S5 — recherche lexicale BM25 (le reranker cross-encoder vient de sentence-transformers)
+rank-bm25>=0.2.2
+
+# Tests
+pytest>=9.2

@@ -83,13 +83,24 @@ ABSTAIN = "Je ne sais pas - cette information n'est pas dans mes sources."
 On balaie les valeurs de 0 à 1 sur `gold_extended.jsonl` et on compte, pour chacune, les réponses
 correctes et les abstentions correctes.
 
-| FLOOR | Réponses correctes / 20 | Abstentions correctes / 7 |
+| FLOOR | Réponses possibles / 20 | Abstentions correctes / 7 |
 |---|---|---|
-| 0.0 | _à mesurer_ | |
-| 0.1 … 0.9 | _à mesurer_ | |
+| 0.00 | 20 | 0 |
+| 0.05 à 0.15 | 20 | 4 |
+| 0.20 | 20 | 5 |
+| **0.25** | **20** | **6** |
+| 0.30 à 0.40 | 19 | 6 |
+| 0.50 à 0.60 | 16 | 6 |
+| 0.90 | 10 | 7 |
 
-- **Bande de fonctionnement :** _à mesurer_ (de la plus haute « mauvaise » question à la plus basse « bonne »).
-- **Valeur retenue :** _à mesurer_, avec sa **marge**.
+Mesuré par `python -m src.S6_traceability` (sans LLM : seuls le score du reranker et la note retrouvée décident).
+
+- **Bande de fonctionnement :** ] 0.213 ; 0.291 ] : entre la plus haute question à refuser hors piège
+  (« crédits ECTS », 0.213) et la plus basse à répondre (« Jusqu'à quelle date puis-je m'inscrire ? », 0.291).
+- **Valeur retenue : FLOOR = 0.25**, marge 0.04 vers le bas et 0.04 vers le haut. Mince : une nouvelle question peut la casser.
+- **Une question qu'aucun FLOOR ne sépare :** « Quand les **primes** du personnel sont-elles versées ? » obtient **0.898**
+  contre la note paie (« les **salaires** sont versés le 25 »). Le reranker juge le sujet, pas l'élément précis.
+  Il faudrait un FLOOR à 0.90, qui refuserait la moitié des bonnes questions.
 - **Trop bas :** de mauvaises réponses arrivent aux utilisateurs. **Trop haut :** des refus inutiles, et les gens cessent d'utiliser l'outil.
 - Les coûts ne sont pas symétriques : une mauvaise réponse sur un examen ou une bourse coûte plus qu'un refus.
   Le contrat exige **100 % d'abstentions correctes** (KPI-01) : en cas de doute, on penche vers le refus.
@@ -103,7 +114,7 @@ Un refus utile indique quel service contacter : c'est le graphe (S8) qui le four
 | **Réécriture de la question** (table de synonymes) | échecs de vocabulaire | **oui** : `rewrite()` |
 | Décomposition (une question → plusieurs étapes) | questions composées *qui… et où…* | **oui, via le graphe** (S8) |
 | Une nouvelle tentative si le score est sous le FLOOR (style CRAG) | échec de recherche | **oui** : réécrire, chercher à nouveau, puis s'abstenir (une seule fois) |
-| Vérification par un second LLM | infidélité | non : qwen3:1.7b jugerait mal, et le coût double |
+| **Vérification oui/non** par le LLM avant la rédaction (« grader » à la CRAG) | correspondance faible acceptée | **oui** : `verify()`, désactivable (`AIAC_VERIFY=0`) |
 | HyDE, RAG conversationnel | — | non : aucun échec de ce type dans notre gold set |
 
 ### Table de synonymes (point de départ, à faire évoluer selon les échecs de S7)
@@ -117,6 +128,26 @@ SYNONYMS = {
 ```
 
 Une règle qui aide une question peut en casser une autre : **on relance le gold set après chaque règle** (S7).
+
+### La vérification, mesurée (S7, `--compare`)
+
+Une règle ajoutée au prompt (« un sujet voisin ne suffit pas ») n'a **rien** changé : 0 FIXED, 0 BROKEN.
+Un appel court au LLM avant la rédaction (« les sources répondent-elles à CETTE question ? OUI/NON ») a été mesuré :
+
+| | Réponses | Abstentions | Hallucinations | KPI-01 |
+|---|---|---|---|---|
+| sans vérification | 20/20 | 6/7 | 2 | FAIL |
+| **avec vérification** | **18/20** | **7/7** | **0** | **PASS** |
+
+Comparatif : **1 FIXED** (primes) et **2 BROKEN** (« Peut-on changer une note après le jury ? », « Puis-je rester sur le campus le soir… »),
+deux refus de trop. On garde la vérification : le contrat exige 100 % d'abstentions, et un refus coûte moins qu'une
+mauvaise réponse sur la paie. McNemar p = 1.00 : sur 27 questions, ce compromis n'est **pas** une amélioration prouvée.
+Coût : environ 1 s de plus par question.
+
+### Une nouvelle tentative, bornée
+
+Si la réponse cite une source jamais envoyée, ou contient un fait absent de ses sources citées, le LLM reçoit
+le problème et réécrit **une fois**. Si ça échoue encore : abstention (`generate_checked()`, partagé avec S8).
 
 ## 7. Exercices du TP, sur notre corpus
 

@@ -50,10 +50,17 @@ dans **le même prompt** que les chunks (S5) :
 
 ```
 Sources :
-[graph: modules.csv, contacts.csv, salles.csv] Aérodynamique est enseigné par Mehdi Kettani (Professeur, Département Aéronautique), bureau D-210, bâtiment D, étage 2.
+[source: graph#1] Aérodynamique est enseigné par Mehdi Kettani, Professeur (Département Aéronautique). Bureau D-210 (bâtiment D, étage 2). E-mail : m.kettani@aiac.example.
 
 Question : Qui enseigne Aérodynamique et où est son bureau ?
 ```
+
+**Un seul format de citation pour le LLM.** Un premier essai donnait aux faits l'identifiant `[graph: modules.csv, contacts.csv]` :
+qwen3:1.7b écrivait alors `[source: contacts.csv]` ou `[source: graph: filieres.csv]`, et le contrôle des citations rejetait des
+réponses justes. Chaque fait reçoit donc un identifiant au même format que les chunks (`graph#1`). Après la génération,
+`render_graph_citations()` le remplace par les fichiers réellement utilisés : l'utilisateur lit `[graph: modules.csv, contacts.csv, salles.csv]`.
+
+**Le nom et le code du bureau en premier** dans le texte du fait : un petit modèle recopie mieux ce qui est en tête.
 
 Pour une question composée (« les deux »), le prompt contient les faits du graphe **et** les chunks des notes ;
 le LLM compose la réponse et cite les deux. FR-01 vaut aussi pour le graphe : la réponse dit **quels fichiers** ont été utilisés.
@@ -66,8 +73,13 @@ et le routeur a son propre gold set : `data/eval/routing.jsonl` (13 questions, r
 
 | Résultat | Valeur |
 |---|---|
-| Routes correctes | _à mesurer_ / 13 (KPI-02 : ≥ 90 %) |
-| Réponses correctes | _à mesurer_ / 13 |
+| Routes correctes | **13/13** (KPI-02 : ≥ 90 %) |
+| Réponses correctes | **10/13** |
+
+Les 3 réponses fausses sont **justes et citées, mais incomplètes** : le LLM omet le code du bureau (« bâtiment A, étage 2 » sans « A-201 »)
+ou le nom de la personne (« le directeur des études » sans « Karim Tazi »). Aucune n'invente un fait.
+Limites connues du routeur (exercices E1 et E2) : « Où se trouve la bibliothèque ? » part vers le graphe (bureau de la bibliothécaire),
+et la composition « l'enseignant du prérequis » n'est pas gérée.
 
 ## 5. Pourquoi un routeur à règles, et pas un routeur LLM
 
