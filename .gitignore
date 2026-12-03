@@ -1,1 +1,93 @@
+# ==========================================
+# .gitignore — Projet Python
+# ==========================================
+
+# --- Bytecode et fichiers compilés ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# --- Packaging / build ---
+build/
+dist/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+*.egg
+.installed.cfg
+MANIFEST
+
+# --- Environnements virtuels ---
+.venv/
+venv/
+env/
+ENV/
+.env/
+env.bak/
+venv.bak/
+
+# --- Variables d'environnement / secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Tests et couverture ---
+.pytest_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+.hypothesis/
+nosetests.xml
+
+# --- Outils de qualité / typage ---
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.ruff_cache/
+.pyre/
+.pytype/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+profile_default/
+ipython_config.py
+
+# --- Documentation générée ---
+docs/_build/
+site/
+
+# --- Logs et bases locales ---
+*.log
+*.sqlite3
+*.db
+
+# --- IDE / éditeurs ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Système d'exploitation ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Autres ---
 ressources/
