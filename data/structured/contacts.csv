@@ -1,0 +1,15 @@
+person,service,fonction,email,bureau
+Youssef Alami,Informatique,Responsable du support,y.alami@aiac.example,A-104
+Salma Bennani, Scolarité ,Cheffe de la scolarité,s.bennani@aiac.example,A-001
+Karim Tazi,Direction des études,Directeur des études,k.tazi@aiac.example,A-201
+Nadia Idrissi,Bibliotheque,Bibliothécaire,n.idrissi@aiac.example,B-002
+Omar Fassi,Logistique,Responsable logistique,o.fassi@aiac.example,C-010
+Hind Chraibi,Affaires estudiantines,Chargée de la vie étudiante,h.chraibi@aiac.example,B-105
+Rachid Amrani,ressources humaines,Gestionnaire RH,r.amrani@aiac.example,A-203
+Leila Benjelloun,Département Informatique,Professeure,l.benjelloun@aiac.example,D-110
+Amine Berrada,Département Informatique,Professeur,a.berrada@aiac.example,D-112
+Amine Berrada ,Département Informatique,Professeur,a.berrada@aiac.example,D-112
+Mehdi Kettani,Département Aéronautique,Professeur,m.kettani@aiac.example,D-210
+Sara Ouazzani,Département Électrique,Professeure,s.ouazzani@aiac.example,D-115
+Fatima Zahra Lahlou,Département Mathématiques,Professeure,fz.lahlou@aiac.example,D-205
+Hamza Naciri, Département Électrique,Technicien de laboratoire,h.naciri@aiac.example,D-101

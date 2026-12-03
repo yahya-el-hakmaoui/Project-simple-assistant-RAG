@@ -1,0 +1,27 @@
+{"question": "Quel est le mot de passe WiFi des visiteurs ?", "answer_note": "wifi", "must_contain": "aiac@2026", "kind": "original"}
+{"question": "À quelle heure ouvre la bibliothèque ?", "answer_note": "bibliotheque", "must_contain": "8:30", "kind": "original"}
+{"question": "Comment obtenir de l'aide informatique ?", "answer_note": "support", "must_contain": "support.aiac.example", "kind": "original"}
+{"question": "Quelle note faut-il pour valider un module ?", "answer_note": "examens", "must_contain": "12/20", "kind": "original"}
+{"question": "Quand les salaires du personnel sont-ils versés ?", "answer_note": "paie", "must_contain": "le 25", "kind": "original"}
+{"question": "Combien coûte un repas au restaurant universitaire ?", "answer_note": "restauration", "must_contain": "15 dirhams", "kind": "original"}
+{"question": "Quand faut-il déposer le rapport de PFE ?", "answer_note": "stages", "must_contain": "30 juin", "kind": "original"}
+{"question": "Quel est le salaire du directeur de l'école ?", "answer_note": null, "kind": "original"}
+{"question": "Combien de livres puis-je emprunter ?", "answer_note": "bibliotheque", "must_contain": "4 livres", "kind": "paraphrase"}
+{"question": "Quand change le code internet des invités ?", "answer_note": "wifi", "must_contain": "premier lundi", "kind": "paraphrase"}
+{"question": "Comment signaler une panne urgente pendant un examen ?", "answer_note": "support", "must_contain": "2020", "kind": "paraphrase"}
+{"question": "Que se passe-t-il si je rate trop de TD ?", "answer_note": "absences", "must_contain": "3 absences", "kind": "paraphrase"}
+{"question": "Dans quel délai dois-je rendre un certificat médical ?", "answer_note": "absences", "must_contain": "48 heures", "kind": "paraphrase"}
+{"question": "Quand l'argent des bourses est-il versé ?", "answer_note": "bourses", "must_contain": "décembre", "kind": "paraphrase"}
+{"question": "Quelle moyenne faut-il pour obtenir la bourse de mérite ?", "answer_note": "bourses", "must_contain": "15/20", "kind": "paraphrase"}
+{"question": "Jusqu'à quelle date puis-je m'inscrire ?", "answer_note": "inscription", "must_contain": "15 septembre", "kind": "paraphrase"}
+{"question": "À quelle heure part le bus le matin ?", "answer_note": "transport", "must_contain": "7:15", "kind": "paraphrase"}
+{"question": "Peut-on changer une note après le jury ?", "answer_note": "deliberations", "must_contain": "erreur matérielle", "kind": "paraphrase"}
+{"question": "Faut-il porter des lunettes au laboratoire ?", "answer_note": "laboratoires", "must_contain": "lunettes", "kind": "paraphrase"}
+{"question": "Quand peut-on rejoindre un club ?", "answer_note": "clubs", "must_contain": "journée d'intégration", "kind": "paraphrase"}
+{"question": "Puis-je rester sur le campus le soir après la fermeture ?", "answer_note": "horaires", "must_contain": "autorisation", "kind": "paraphrase"}
+{"question": "Quand est-ce que je suis payé ?", "answer_note": "paie", "must_contain": "le 25", "kind": "paraphrase"}
+{"question": "Combien coûte un café à la cafétéria ?", "answer_note": null, "kind": "in-domain-absent"}
+{"question": "Quand les primes du personnel sont-elles versées ?", "answer_note": null, "kind": "in-domain-absent"}
+{"question": "Combien de crédits ECTS vaut un module ?", "answer_note": null, "kind": "in-domain-absent"}
+{"question": "Quel temps fera-t-il demain à Casablanca ?", "answer_note": null, "kind": "out-of-domain"}
+{"question": "Combien coûte un billet d'avion pour Paris ?", "answer_note": null, "kind": "out-of-domain"}

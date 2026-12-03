@@ -1,0 +1,11 @@
+module,filiere,semestre,enseignant,prerequis
+Algorithmique,Tronc commun,S1,Amine Berrada,
+Analyse numérique,Tronc commun,S2,Fatima Zahra Lahlou,
+Probabilités, Tronc commun,S2,Fatima Zahra Lahlou,
+Bases de données,Génie Informatique,S3,Leila Benjelloun,Algorithmique
+Gestion des connaissances,Génie Informatique,S5,Leila Benjelloun,Bases de données
+Intelligence artificielle,Génie Informatique,S5,Amine Berrada,Algorithmique;Probabilités
+Mécanique des fluides,Génie Aéronautique,S3,Mehdi Kettani,Analyse numérique
+Aérodynamique,Genie Aeronautique,S5,Mehdi Kettani,Mécanique des fluides
+Électronique analogique,Génie Électrique,S3,Sara Ouazzani,
+Systèmes embarqués,genie electrique,S5,Sara Ouazzani,Électronique analogique;Algorithmique

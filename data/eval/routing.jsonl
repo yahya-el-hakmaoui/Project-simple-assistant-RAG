@@ -1,0 +1,13 @@
+{"question": "Qui contacter pour une demande de bourse ?", "route": "graph", "expected": "Hind Chraibi"}
+{"question": "Où se trouve le bureau de Karim Tazi ?", "route": "graph", "expected": "A-201"}
+{"question": "Qui enseigne Aérodynamique et où est son bureau ?", "route": "graph", "expected": "Mehdi Kettani, D-210"}
+{"question": "Quels modules faut-il valider avant Systèmes embarqués ?", "route": "graph", "expected": "Électronique analogique; Algorithmique"}
+{"question": "Qui coordonne la filière Génie Électrique ?", "route": "graph", "expected": "Sara Ouazzani"}
+{"question": "Quels modules enseigne Leila Benjelloun ?", "route": "graph", "expected": "Bases de données; Gestion des connaissances"}
+{"question": "Dans quel bâtiment travaille le responsable du support informatique ?", "route": "graph", "expected": "Youssef Alami, bâtiment A"}
+{"question": "Comment emprunter un livre à la bibliothèque ?", "route": "notes", "expected": "bibliotheque"}
+{"question": "Quel est le mot de passe WiFi des visiteurs ?", "route": "notes", "expected": "wifi"}
+{"question": "Que faire si je suis absent pour maladie ?", "route": "notes", "expected": "absences"}
+{"question": "Qui préside le jury de délibération et où est son bureau ?", "route": "both", "expected": "deliberations + Karim Tazi, A-201"}
+{"question": "Comment ouvrir un ticket informatique et qui est le responsable du support ?", "route": "both", "expected": "support + Youssef Alami"}
+{"question": "Qui est le président du BDE ?", "route": "abstain", "expected": null}
