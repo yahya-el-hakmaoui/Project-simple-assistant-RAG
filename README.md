@@ -63,6 +63,9 @@ python main.py --ask "Quel est le mot de passe WiFi des visiteurs ?"
 python main.py --ask "Quelle note faut-il pour valider un module ?" --role student
 python main.py --ask "Qui enseigne Aérodynamique et où est son bureau ?" --debug
 
+# 2 bis. Plusieurs questions : les modèles ne sont chargés qu'une fois
+python main.py --interactive --role staff     # commandes : :role student, :debug, :q
+
 # 3. Mesurer
 python main.py --eval                                   # gold set étendu, six métriques
 python main.py --eval --save storage/base.json          # mémoriser une base
@@ -73,7 +76,8 @@ python main.py --capstone                               # scorecard du contrat F
 | Flag | Défaut | Rôle |
 |---|---|---|
 | `--ask "<question>"` | — | la question posée à l'assistant |
-| `--role {guest,student,staff}` | `guest` | le rôle de l'utilisateur (RBAC, sans mot de passe : mini-projet) |
+| `-i`, `--interactive` | désactivé | plusieurs questions d'affilée ; `:role`, `:debug`, `:q` |
+| `--role {guest,student,staff}` | `guest` (`staff` pour `--eval`) | le rôle de l'utilisateur (RBAC, sans mot de passe : mini-projet) |
 | `--ingest` | désactivé | relance l'ingestion (graphe + index), sinon on réutilise `storage/` |
 | `--debug` | désactivé | affiche la sortie de **chaque étape** du pipeline, de la question à la réponse du LLM |
 | `--eval` | désactivé | évalue l'assistant sur un gold set |
@@ -81,8 +85,20 @@ python main.py --capstone                               # scorecard du contrat F
 | `--save <fichier>` / `--compare <fichier>` | — | sauvegarde / comparaison pour le test de régression |
 | `--capstone` | désactivé | vérifie chaque ligne du contrat et affiche le scorecard |
 | `--today AAAA-MM-JJ` | date du jour | rejoue le contrôle de fraîcheur (FR-02) à une autre date |
+| `--no-color` | désactivé | sortie sans couleurs |
 
 Les flags peuvent se combiner : `python main.py --ingest --ask "…" --role staff --debug`.
+
+### Temps de réponse
+
+Au lancement, torch et les deux modèles (e5, cross-encoder) se chargent en **~20 s sur CPU**. Ensuite, une question
+prend **3 à 8 s**, selon le nombre d'appels au LLM. Pour plusieurs questions, utilisez `--interactive` : le chargement n'a lieu qu'une fois.
+
+### Couleurs
+
+La sortie est colorée (codes ANSI) : réponse en vert, abstention en jaune, citations en cyan, une couleur par
+session en `--debug`. Les couleurs sont désactivées automatiquement si la sortie est redirigée vers un fichier, ou avec
+`--no-color` / la variable `NO_COLOR` ; `FORCE_COLOR=1` les force.
 
 ### Ce que montre `--debug`
 
@@ -168,7 +184,7 @@ Mesurés le 2026-12-03 avec `qwen3:1.7b`, sur un CPU (le modèle n'est qu'à 4 %
 | Gold étendu, rôle staff | réponses 17/20 (85 %, IC 64-95 %) ; abstentions 7/7 ; 0 fuite |
 | Routage | 13/13 routes ; 10/13 réponses complètes |
 | Scorecard (`python -m src.S10_capstone`) | **8/10 lignes MET** (FR-05 et KPI-01 NOT MET, causes dans `docs/S10`) |
-| Tests | `pytest` : 63 tests, dont 6 avec le LLM |
+| Tests | `pytest` : 68 tests, dont 6 avec le LLM |
 
 ## Tests
 

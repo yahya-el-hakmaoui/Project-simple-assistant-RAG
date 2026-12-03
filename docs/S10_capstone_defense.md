@@ -1,6 +1,6 @@
 # S10 — Capstone : consolidation et soutenance technique
 
-> Session 10 · Code : `src/S10_capstone.py`. Lancé par `python main.py --capstone` (commande prévue).
+> Session 10 · Code : `src/S10_capstone.py`. Lancé par `python main.py --capstone`.
 > Chaque ligne du contrat (S2) est vérifiée **en exécutant** les modules, jamais par affirmation.
 
 ## 1. Le système complet
@@ -62,6 +62,7 @@ python main.py --ask "Quelle note faut-il pour valider un module ?" --role guest
 python main.py --ask "Quel est le salaire du directeur de l'école ?" --role staff  # abstention (FR-04)
 python main.py --ask "Qui enseigne Aérodynamique et où est son bureau ?" --debug   # route graphe, chaque étape
 python main.py --ask "Qui préside le jury de délibération et où est son bureau ?" --role staff   # route « les deux »
+python main.py --interactive --role staff                                  # démo enchaînée, modèles chargés une fois
 python main.py --capstone                                                  # le scorecard
 ```
 

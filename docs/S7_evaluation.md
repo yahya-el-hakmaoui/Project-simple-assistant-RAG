@@ -1,6 +1,6 @@
 # S7 — Fiabilité et évaluation (TP4)
 
-> Session 7 · Code : `src/S7_evaluation.py`. Lancé par `python main.py --eval` (commande prévue pour la version finale de `main.py`).
+> Session 7 · Code : `src/S7_evaluation.py`. Lancé par `python main.py --eval`.
 
 ## 1. Pourquoi mesurer
 

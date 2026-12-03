@@ -179,6 +179,8 @@ def answer(question, retriever, lex, trace=QUIET):
         res = notes_answer(question, retriever, extra_sources=facts if r == "both" else (), trace=trace)
         res["route"] = r
     res["text"] = render_graph_citations(res["text"], facts)
+    files = {f["cite"]: "graph: " + ", ".join(f["files"]) for f in facts}
+    res["sources"] = list(dict.fromkeys(files.get(c, c) for c in res.get("sources", [])))
     return res
 
 

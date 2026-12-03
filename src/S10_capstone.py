@@ -18,7 +18,7 @@ from src.S4_vector_index import VectorStore, load_gold
 from src.S5_rag_chain import Retriever
 from src.S7_evaluation import wilson
 from src.S8_hybrid_router import Lexicon, evaluate_routing
-from src.utils import age_days, load_notes
+from src.utils import age_days, load_notes, style
 
 
 def pct(k, n):
@@ -124,12 +124,13 @@ def scorecard(today=None, progress=True):
 
 
 def print_scorecard(lines, today):
-    print(f"\n== Scorecard du contrat, au {today} ==\n")
-    print("| Ligne | Exigence | Statut | Preuve |\n|---|---|---|---|")
+    print("\n" + style(f"== Scorecard du contrat, au {today} ==", "bold") + "\n")
     for code, label, (ok, evidence) in lines:
-        print(f"| {code} | {label} | {'MET' if ok else '**NOT MET**'} | {evidence} |")
+        status = style(f"{'MET':<8}", "bold", "green") if ok else style("NOT MET ", "bold", "red")
+        print(f"  {status} {style(f'{code:<7}', 'bold')} {label}")
+        print(f"  {'':8} {'':7} {style(evidence, 'grey')}")
     met = sum(ok for *_, (ok, _) in lines)
-    print(f"\n{met}/{len(lines)} lignes MET.")
+    print("\n  " + style(f"{met}/{len(lines)} lignes MET.", "bold", "green" if met == len(lines) else "yellow"))
 
 
 def main(argv=None):

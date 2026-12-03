@@ -1,141 +1,252 @@
-"""main.py — point d'entrée CLI de l'assistant AIAC.
+"""main.py — point d'entrée CLI de l'assistant AIAC (RAG hybride : graphe + vecteurs, LLM local).
 
-Version 1 : test du LLM seul (pas encore de RAG). Elle vérifie qu'Ollama répond,
-et mesure où passe le temps, pour diagnostiquer les attentes sans réponse.
+    python main.py --ingest                                    # construire le graphe et les index (une fois)
+    python main.py --ask "Quel est le mot de passe WiFi des visiteurs ?"
+    python main.py --ask "Quelle note faut-il pour valider un module ?" --role student --debug
+    python main.py --interactive [--role staff]               # plusieurs questions, modèles chargés une fois
+    python main.py --eval [--gold FICHIER] [--save F] [--compare F] [--role staff]
+    python main.py --capstone [--today AAAA-MM-JJ]
 
-    python main.py --ask "Bonjour, qui es-tu ?"
-    python main.py --ask "Bonjour, qui es-tu ?" --debug
-    python main.py --ask "Bonjour, qui es-tu ?" --debug --think     # comme Open WebUI (réflexion activée)
+Le pipeline : rôle (S9) -> routage notes / graphe (S8) -> recherche hybride, FLOOR, vérification (S5, S6)
+-> le LLM (qwen3:1.7b sur Ollama) rédige -> contrôle des citations et de la fidélité (S6) -> réponse citée.
 """
 import argparse
+import shutil
 import sys
+import textwrap
+import time
 
 from src import config
 from src import llm_client as llm
+from src.utils import Trace, color_citations, set_color, style
 
-SYSTEM_PROMPT = ("Tu es l'assistant de l'école d'ingénieurs AIAC. "
-                 "Réponds en français, en une à trois phrases.")
+EVAL_DEFAULT_ROLE = "staff"     # KPI-01 se mesure avec le rôle qui voit toutes les notes
 
 
 def parse_args(argv=None):
-    p = argparse.ArgumentParser(description="Assistant AIAC : RAG hybride (graphe + vecteurs) avec un LLM local.")
+    p = argparse.ArgumentParser(
+        prog="main.py",
+        description="Assistant AIAC : RAG hybride (graphe + vecteurs) avec un LLM local (Ollama).",
+        epilog="Exemple : python main.py --ask \"Qui enseigne Aérodynamique et où est son bureau ?\" --debug")
     p.add_argument("--ask", metavar="QUESTION", help="la question posée à l'assistant")
-    p.add_argument("--role", choices=sorted(config.ROLES), default=config.DEFAULT_ROLE,
-                   help=f"rôle de l'utilisateur (défaut : {config.DEFAULT_ROLE})")
-    p.add_argument("--ingest", action="store_true", help="relancer l'ingestion (graphe + index)")
+    p.add_argument("-i", "--interactive", action="store_true",
+                   help="poser plusieurs questions : les modèles ne sont chargés qu'une fois")
+    p.add_argument("--role", choices=sorted(config.ROLES),
+                   help=f"rôle de l'utilisateur, sans mot de passe (défaut : {config.DEFAULT_ROLE} ; "
+                        f"{EVAL_DEFAULT_ROLE} pour --eval)")
+    p.add_argument("--ingest", action="store_true", help="relancer l'ingestion (graphe + index par rôle)")
     p.add_argument("--debug", action="store_true", help="afficher chaque étape du pipeline")
-    # --- diagnostic du LLM (version 1)
-    p.add_argument("--think", action="store_true", help="activer la réflexion de qwen3 (comme Open WebUI)")
-    p.add_argument("--model", default=config.LLM_MODEL, help=f"modèle Ollama (défaut : {config.LLM_MODEL})")
-    return p.parse_args(argv)
+    g = p.add_argument_group("évaluation")
+    g.add_argument("--eval", action="store_true", help="évaluer l'assistant sur un gold set (S7)")
+    g.add_argument("--gold", default=str(config.EVAL / "gold_extended.jsonl"), help="gold set utilisé par --eval")
+    g.add_argument("--save", metavar="FICHIER", help="sauvegarder les résultats de --eval (base de régression)")
+    g.add_argument("--compare", metavar="FICHIER", help="comparer --eval à une base : FIXED / BROKEN")
+    g.add_argument("--capstone", action="store_true", help="vérifier chaque ligne du contrat (S10)")
+    g.add_argument("--today", metavar="AAAA-MM-JJ", help="date de référence du contrôle de fraîcheur (FR-02)")
+    p.add_argument("--no-color", action="store_true", help="désactiver les couleurs")
+    a = p.parse_args(argv)
+    if not (a.ask or a.ingest or a.eval or a.capstone or a.interactive):
+        p.print_help()
+        sys.exit(0)
+    return a
 
 
-# ---------------------------------------------------------------- affichage du mode debug
-def step(n, title):
-    print(f"\n\033[1m[{n}] {title}\033[0m")
+# ---------------------------------------------------------------- mise en forme
+def width():
+    return min(shutil.get_terminal_size((100, 20)).columns, 100)
 
 
-def show(label, value):
-    print(f"    {label:<22}: {value}")
+def rule(title="", color="cyan"):
+    line = "─" * max(0, width() - len(title) - 4)
+    print("\n" + style(f"── {title} " if title else "──", "bold", color) + style(line, color))
 
 
-def stream_printer():
-    """Affiche les tokens au fil de l'eau : la réflexion en gris, la réponse en clair."""
-    state = {"kind": None}
-
-    def on_token(kind, text):
-        if kind != state["kind"]:
-            print("\n    " + ("--- réflexion ---" if kind == "thinking" else "--- réponse ---"))
-            state["kind"] = kind
-        print(f"\033[90m{text}\033[0m" if kind == "thinking" else text, end="", flush=True)
-
-    return on_token
+def wrap(text, indent="  "):
+    """Coupe le texte à la largeur du terminal AVANT de le colorer (les codes ANSI faussent les largeurs)."""
+    paragraphs = [textwrap.fill(p, width() - len(indent), initial_indent=indent, subsequent_indent=indent)
+                  for p in text.splitlines() if p.strip()]
+    return "\n".join(paragraphs)
 
 
-# ---------------------------------------------------------------- pipeline (v1 : LLM seul)
-def run(args):
-    dbg = args.debug
+def header(question, role):
+    rule("Assistant AIAC")
+    print(f"  {style('Question', 'grey')}  {style(question, 'bold')}")
+    print(f"  {style('Rôle', 'grey')}      {style(role, 'magenta')}  {style('(notes : ' + ', '.join(sorted(config.ROLES[role])) + ')', 'grey')}")
 
-    if dbg:
-        step(1, "Configuration")
-        show("question", args.ask)
-        show("rôle", args.role)
-        show("URL Ollama", config.OLLAMA_URL)
-        show("modèle", args.model)
-        show("réflexion (think)", args.think)
-        show("options", config.LLM_OPTIONS)
-        show("délais", f"premier token {config.LLM_FIRST_TOKEN_TIMEOUT:.0f} s, "
-                       f"entre tokens {config.LLM_STALL_TIMEOUT:.0f} s")
 
-    if args.ingest:
-        print("[ingest] pas encore disponible dans la version 1 (arrive avec S3 et S4).")
-
-    # -- santé : on vérifie avant d'envoyer quoi que ce soit
-    h = llm.health(args.model)
-    if not h["installed"]:
-        raise llm.LLMError(f"Modèle {args.model} absent d'Ollama. Lancer : ollama pull {args.model}")
-    if dbg:
-        step(2, "Santé d'Ollama")
-        show("version", h["version"])
-        show("modèle installé", f"{h['params']}, {h['quantization']}, {h['size_mb']} Mo sur disque")
-        show("déjà chargé ?", _placement_text(h["loaded"]) if h["loaded"] else "non (chargement au 1er appel)")
-
-    messages = [{"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": args.ask}]
-    if dbg:
-        step(3, "Messages envoyés au LLM")
-        for m in messages:
-            show(m["role"], m["content"])
-        step(4, "Génération (streaming)")
-
-    out = llm.chat(messages, model=args.model, think=args.think,
-                   on_token=stream_printer() if dbg else None)
-
-    if dbg:
-        print()
-        step(5, "Mesures")
-        s = out["stats"]
-        show("temps total", f"{s['wall_s']} s")
-        show("1er token après", f"{s['first_token_s']} s")
-        show("chargement modèle", f"{s['load_s']} s")
-        show("lecture du prompt", f"{s['prompt_tokens']} tokens en {s['prompt_s']} s")
-        show("génération", f"{s['output_tokens']} tokens en {s['output_s']} s ({s['tokens_per_s']} tokens/s)")
-        show("fin", out["done_reason"])
-        show("réflexion produite", f"{len(out['thinking'])} caractères")
-        show("placement mémoire", _placement_text(llm.loaded_placement(args.model)))
-        step(6, "Réponse finale")
-
-    if out["text"]:
-        print(out["text"])
-    elif out["done_reason"] == "length" and out["thinking"]:
-        print(f"(réponse vide : les {config.LLM_OPTIONS['num_predict']} tokens autorisés ont tous été "
-              "consommés par la réflexion. Relancer sans --think.)")
+def show_answer(res, seconds):
+    if res["abstained"]:
+        rule("Réponse", "yellow")
+        print(style(wrap("⚠  " + res["text"]), "yellow"))
+        print(f"\n  {style('motif', 'grey')}     {res.get('reason') or '-'}")
     else:
-        print("(réponse vide)")
+        rule("Réponse", "green")
+        print(color_citations(wrap(res["text"])))
+    details = []
+    if res.get("route"):
+        details.append(f"route {style(res['route'], 'bold')}")
+    if res.get("score") is not None:
+        details.append(f"score {res['score']}")
+    if res.get("llm_calls") is not None:
+        details.append(f"{res['llm_calls']} appel(s) LLM")
+    details.append(f"{seconds:.1f} s")
+    print(f"\n  {style('détails', 'grey')}   " + style(" · ", "grey").join(details))
+    if res.get("sources") and not res["abstained"]:
+        print(f"  {style('envoyées', 'grey')}  " + color_citations(", ".join(f"[{s}]" for s in res["sources"])))
+    print()
 
 
-def _placement_text(p):
-    if not p:
-        return "inconnu"
-    where = "100 % GPU" if p["gpu_pct"] >= 100 else (
-        "100 % CPU" if p["gpu_pct"] == 0 else f"{p['gpu_pct']} % GPU / {100 - p['gpu_pct']} % CPU (découpé)")
-    return f"{p['size_mb']} Mo en mémoire dont {p['vram_mb']} Mo en VRAM -> {where}, contexte {p['context']}"
+def ok(msg):
+    print(f"  {style('✓', 'green')} {msg}")
+
+
+def warn(msg):
+    print(f"  {style('!', 'yellow')} {msg}")
+
+
+def fail(msg):
+    print(f"\n{style('✗ Erreur', 'bold', 'red')} : {msg}\n", file=sys.stderr)
+
+
+# ---------------------------------------------------------------- commandes
+def cmd_ingest(debug):
+    from src import S9_access_control as acc
+    rule("Ingestion")
+    t0 = time.perf_counter()
+    r = acc.ingest(trace=Trace(debug))
+    ok(f"graphe : {r['nodes']} nœuds, {r['edges']} arêtes, {len(r['notes_kept'])} notes")
+    ok(f"index : {r['chunks']} chunks ({config.EMBED_MODEL})")
+    for role, v in r["roles"].items():
+        ok(f"rôle {style(f'{role:<8}', 'magenta')} {v['notes']} notes, {v['chunks']} chunks")
+    for p in r["purged"]:
+        warn(f"purgée (FR-02) : {p}")
+    for d in r["duplicates"]:
+        warn(f"doublon fusionné : {d}")
+    for n in r["accepted"]:
+        ok(f"inbox acceptée : {n}")
+    for n, reasons in r["quarantined"].items():
+        warn(f"inbox en {style('quarantaine', 'red')} : {n}")
+        for reason in reasons:
+            print(f"      {style('- ' + reason, 'grey')}")
+    if r["orphans"]:
+        warn(f"orphelins : {r['orphans']}")
+    print(f"\n  {style(f'terminé en {time.perf_counter() - t0:.1f} s', 'grey')}")
+
+
+def cmd_ask(question, role, debug):
+    from src import S9_access_control as acc
+    header(question, role)
+    t0 = time.perf_counter()
+    res = acc.secure_answer(question, role, Trace(debug))
+    show_answer(res, time.perf_counter() - t0)
+
+
+INTERACTIVE_HELP = """  Tapez une question, ou une commande :
+    :role guest|student|staff   changer de rôle
+    :debug                      activer / désactiver le mode debug
+    :aide                       cette aide
+    :q                          quitter"""
+
+
+def cmd_interactive(role, debug):
+    """Charger les modèles UNE fois (~25 s sur CPU), puis répondre en quelques secondes par question."""
+    from src import S3_ingestion_kg as kg
+    from src import S9_access_control as acc
+    from src.S4_vector_index import embedder
+    from src.S5_rag_chain import cross_encoder
+    rule("Assistant AIAC · mode interactif")
+    t0 = time.perf_counter()
+    print(f"  {style('chargement des modèles (e5, cross-encoder) et du graphe…', 'grey')}", flush=True)
+    embedder(), cross_encoder()
+    graph = kg.load_graph()
+    assistants = {}
+    print(f"  {style(f'prêt en {time.perf_counter() - t0:.1f} s', 'grey')}\n")
+    print(INTERACTIVE_HELP)
+    while True:
+        try:
+            line = input("\n" + style(f"[{role}{' · debug' if debug else ''}] ", "bold", "magenta") + style("› ", "bold")).strip()
+        except EOFError:
+            print()
+            break
+        if not line:
+            continue
+        if line in (":q", ":quit", "exit", "quit"):
+            break
+        if line.startswith(":role"):
+            new = line.split()[-1]
+            if new in config.ROLES:
+                role = new
+                ok(f"rôle : {style(role, 'magenta')}")
+            else:
+                warn(f"rôle inconnu : {new} (choix : {', '.join(sorted(config.ROLES))})")
+            continue
+        if line == ":debug":
+            debug = not debug
+            ok(f"debug : {'activé' if debug else 'désactivé'}")
+            continue
+        if line.startswith(":"):
+            print(INTERACTIVE_HELP)
+            continue
+        if role not in assistants:
+            assistants[role] = acc.Assistant(role, graph)
+        header(line, role)
+        t1 = time.perf_counter()
+        try:
+            res = assistants[role].ask(line, Trace(debug))
+        except llm.LLMError as e:
+            fail(f"LLM : {e}")
+            continue
+        show_answer(res, time.perf_counter() - t1)
+
+
+def cmd_eval(args):
+    from src import S9_access_control as acc
+    from src.S4_vector_index import load_gold
+    from src.S7_evaluation import compare, report, save
+    role = args.role or EVAL_DEFAULT_ROLE
+    gold = load_gold(args.gold)
+    rule(f"Évaluation · {len(gold)} questions · rôle {role}")
+    (rows, m), = acc.evaluate_roles(gold, roles=[role], progress=True).values()
+    report(rows, m, f"{args.gold.rsplit('/', 1)[-1]}, rôle {role}, FLOOR {config.FLOOR}")
+    if args.compare:
+        compare(rows, args.compare)
+    if args.save:
+        save(rows, args.save)
+        ok(f"résultats sauvegardés dans {args.save}")
+
+
+def cmd_capstone():
+    from src import S10_capstone as cap
+    rule("Capstone · scorecard du contrat")
+    lines, _, _ = cap.scorecard()
+    cap.print_scorecard(lines, config.today())
 
 
 def main(argv=None):
     args = parse_args(argv)
-    if not args.ask and not args.ingest:
-        parse_args(["--help"])
+    if args.no_color:
+        set_color(False)
+    if args.today:
+        config.set_today(args.today)
     try:
+        if args.ingest:
+            cmd_ingest(args.debug)
         if args.ask:
-            run(args)
-        else:
-            print("[ingest] pas encore disponible dans la version 1 (arrive avec S3 et S4).")
+            cmd_ask(args.ask, args.role or config.DEFAULT_ROLE, args.debug)
+        if args.interactive:
+            cmd_interactive(args.role or config.DEFAULT_ROLE, args.debug)
+        if args.eval:
+            cmd_eval(args)
+        if args.capstone:
+            cmd_capstone()
+    except FileNotFoundError as e:
+        fail(f"{e}")
+        return 1
     except llm.LLMError as e:
-        print(f"\nErreur LLM : {e}", file=sys.stderr)
+        fail(f"LLM : {e}")
         return 1
     except KeyboardInterrupt:
-        print("\nInterrompu.", file=sys.stderr)
+        fail("interrompu")
         return 130
     return 0
 

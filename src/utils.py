@@ -7,7 +7,9 @@
 - Trace        : l'affichage du mode --debug, étape par étape.
 """
 import math
+import os
 import re
+import sys
 import unicodedata
 from collections import Counter
 from datetime import date
@@ -98,9 +100,38 @@ def cosine(a, b):
     return dot / (na * nb) if na and nb else 0.0
 
 
+# ---------------------------------------------------------------- couleurs du terminal (codes ANSI)
+# Désactivées si la sortie n'est pas un terminal (redirection vers un fichier) ou si NO_COLOR est défini
+# (convention https://no-color.org). FORCE_COLOR=1 les force.
+COLOR = (sys.stdout.isatty() and "NO_COLOR" not in os.environ) or "FORCE_COLOR" in os.environ
+CODES = {"bold": 1, "dim": 2, "italic": 3, "underline": 4, "red": 31, "green": 32, "yellow": 33,
+         "blue": 34, "magenta": 35, "cyan": 36, "white": 37, "grey": 90}
+SESSION_COLORS = {"S3": "blue", "S4": "magenta", "S5": "cyan", "S6": "yellow", "S7": "white",
+                  "S8": "green", "S9": "red", "S10": "white"}
+CITATION_RE = re.compile(r"\[(?:source|graph)\s*:[^\]]*\]")
+
+
+def set_color(enabled):
+    global COLOR
+    COLOR = enabled
+
+
+def style(text, *names):
+    """style("ok", "bold", "green") -> texte coloré, ou texte brut si les couleurs sont désactivées."""
+    if not COLOR or not names:
+        return str(text)
+    return "\033[" + ";".join(str(CODES[n]) for n in names) + "m" + str(text) + "\033[0m"
+
+
+def color_citations(text):
+    """Met les citations en évidence : [source: wifi#0], [graph: contacts.csv]."""
+    return CITATION_RE.sub(lambda m: style(m.group(0), "cyan"), text)
+
+
 # ---------------------------------------------------------------- mode --debug
 class Trace:
-    """Affiche chaque étape du pipeline quand --debug est actif ; ne fait rien sinon."""
+    """Affiche chaque étape du pipeline quand --debug est actif ; ne fait rien sinon.
+    Chaque session a sa couleur : on voit d'un coup d'œil quel module parle."""
 
     def __init__(self, enabled=False):
         self.enabled = enabled
@@ -112,17 +143,19 @@ class Trace:
     def step(self, title):
         if self.enabled:
             self.n += 1
-            print(f"\n\033[1m[{self.n}] {title}\033[0m")
+            color = SESSION_COLORS.get(title.split(" ", 1)[0], "white")
+            print("\n" + style(f"[{self.n}]", "bold", color) + " " + style(title, "bold"))
 
     def show(self, label, value=""):
         if self.enabled:
-            print(f"    {label:<22}: {value}")
+            value = value if isinstance(value, str) else repr(value)
+            print(f"    {style(f'{label:<22}', 'grey')} {color_citations(value)}")
 
     def items(self, label, values):
         if self.enabled:
-            print(f"    {label}:")
+            print(f"    {style(label, 'grey')}")
             for v in values:
-                print(f"      - {v}")
+                print(f"      {style('•', 'grey')} {color_citations(str(v))}")
 
     def text(self, value):
         if self.enabled:

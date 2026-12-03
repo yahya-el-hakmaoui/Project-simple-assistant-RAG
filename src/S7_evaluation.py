@@ -22,7 +22,7 @@ from pathlib import Path
 from src import config
 from src.S4_vector_index import load_gold
 from src.S6_traceability import cited_notes
-from src.utils import key
+from src.utils import key, style
 
 # ---------------------------------------------------------------- statistiques
 def wilson(k, n, z=1.96):
@@ -128,17 +128,22 @@ def metrics(rows):
 
 
 def report(rows, m, title="Évaluation"):
-    print(f"\n== {title} ==")
-    print(f"{'':2}{'verdict':<7} {'cause':<20} {'score':>6}  question")
+    print("\n" + style(f"== {title} ==", "bold"))
+    if rows:
+        print(style(f"  {'verdict':<7} {'cause':<20} {'score':>6}  question", "grey"))
     for r in rows:
-        print(f"  {'ok' if r['correct'] else 'ÉCHEC':<7} {r['cause'] or '':<20} {r['score'] if r['score'] is not None else '':>6}  {r['question']}")
+        verdict = style(f"{'ok':<7}", "green") if r["correct"] else style(f"{'ÉCHEC':<7}", "bold", "red")
+        score = r["score"] if r["score"] is not None else ""
+        print(f"  {verdict} {style(f'{r['cause'] or '':<20}', 'yellow')} {score:>6}  {r['question']}")
     print()
     for name, (k, n) in ((x, m[x]) for x in m if x != "KPI-01"):
         lo, hi = wilson(k, n)
         pct = f"{100 * k / n:.0f} %" if n else "-"
-        ci = f"[IC 95 % : {100 * lo:.0f}-{100 * hi:.0f} %]" if n and name not in ("hallucinations", "leaks") else ""
-        print(f"  {name:<22} {k}/{n} = {pct:>5} {ci}")
-    print(f"  {'KPI-01':<22} {'PASS' if m['KPI-01'] else 'FAIL'} (réponses >= 90 % et abstentions = 100 %)")
+        ci = style(f"[IC 95 % : {100 * lo:.0f}-{100 * hi:.0f} %]", "grey") if n and name not in ("hallucinations", "leaks") else ""
+        bad = (name in ("hallucinations", "leaks") and k > 0) or (name not in ("hallucinations", "leaks") and k < n)
+        print(f"  {name:<22} {style(f'{k}/{n}', 'yellow' if bad else 'green')} = {pct:>5} {ci}")
+    verdict = style("PASS", "bold", "green") if m["KPI-01"] else style("FAIL", "bold", "red")
+    print(f"  {'KPI-01':<22} {verdict} {style('(réponses >= 90 % et abstentions = 100 %)', 'grey')}")
 
 
 # ---------------------------------------------------------------- régression
@@ -158,9 +163,10 @@ def compare(rows, path):
             changes.append(("NEW", r))
         elif before["correct"] != r["correct"]:
             changes.append(("FIXED" if r["correct"] else "BROKEN", r))
-    print(f"\n== Régression vs {path} : {len(changes)} changement(s) ==")
+    print("\n" + style(f"== Régression vs {path} : {len(changes)} changement(s) ==", "bold"))
+    colors = {"FIXED": "green", "BROKEN": "red", "NEW": "cyan"}
     for tag, r in changes:
-        print(f"  {tag:<6} {r['question']}  ({r['cause'] or 'correct'})")
+        print(f"  {style(f'{tag:<6}', 'bold', colors[tag])} {r['question']}  {style('(' + (r['cause'] or 'correct') + ')', 'grey')}")
     b, c, p = mcnemar({q: v["correct"] for q, v in base.items()}, {r["question"]: r["correct"] for r in rows})
     print(f"  McNemar exact : {b} cassée(s), {c} corrigée(s), p = {p:.2f}")
     return changes
